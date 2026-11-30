@@ -41,12 +41,12 @@ Argo CD only deploys the folders an `Application` points at, so `docs/` and
 - [x] `apps/code-server/deployment.yaml`
 - [x] `scripts/render.sh` + `apps/code-server/values.sh` (renders all three from `templates/`)
 - [x] `scripts/bootstrap-secret.sh` (creates the password Secret from a hidden prompt)
-- [ ] Run it: `./scripts/bootstrap-secret.sh code-server`
+- [x] Run it: `./scripts/bootstrap-secret.sh code-server`
 - [x] `apps/code-server/service.yaml` (NodePort 30880)
 - [x] `apps/code-server/kustomization.yaml`
 - [x] `argocd/code-server.yaml` (the Argo CD Application; selfHeal on, prune off)
 - [x] PVC protected with `argocd.argoproj.io/sync-options: Prune=false,Delete=false`
-- [ ] Push, sync, open code-server in the browser
+- [x] Push, sync, open code-server in the browser: **http://10.0.0.2:30880** (Synced + Healthy, ~91 Mi idle)
 - [ ] Later: Argo CD manages itself from `infrastructure/argocd/`
 - [ ] Later: next app via a Helm chart
 - [ ] Later: **Sealed Secrets** in `infrastructure/sealed-secrets/`, so `code-server-auth` can live in git encrypted (back up the controller's private key!)
