@@ -1,0 +1,49 @@
+# =============================================================================
+# Argo CD Application: code-server
+# -----------------------------------------------------------------------------
+# A "work order" for Argo CD: watch this folder in git, keep the cluster
+# matching it. It doesn't describe code-server itself; apps/code-server does.
+#
+#   Argo CD --reads--> github.com/CloudSec-Jay/k3s-lab  (main)  apps/code-server/
+#           --deploys--> this cluster, namespace code-server
+#
+# Apply ONCE by hand, AFTER the files are pushed and the Secret exists:
+#   ./scripts/bootstrap-secret.sh code-server
+#   kubectl apply -f argocd/code-server.yaml
+# From then on, change git, not the cluster.
+#
+# Check it:
+#   kubectl get applications -n argocd
+#   Argo CD UI: https://localhost:8080 (port-forward running)
+#
+# Docs: https://argo-cd.readthedocs.io/en/stable/user-guide/application-specification/
+# =============================================================================
+
+# Added to the cluster by Argo CD's install (not built into Kubernetes).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+
+metadata:
+  name: code-server          # the name shown in the Argo CD UI
+  namespace: argocd          # the work order lives WITH Argo CD, not with the app
+
+spec:
+  project: default           # Argo CD's built-in project
+
+  # WHERE TO LOOK
+  source:
+    repoURL: https://github.com/CloudSec-Jay/k3s-lab.git   # public: no credentials needed
+    targetRevision: main                                    # branch to follow
+    path: apps/code-server                                  # has kustomization.yaml -> Kustomize is used
+
+  # WHERE TO DEPLOY
+  destination:
+    server: https://kubernetes.default.svc   # "the same cluster Argo CD runs in"
+    namespace: code-server                   # default namespace for the objects
+
+  # HOW TO BEHAVE
+  syncPolicy:
+    automated:               # deploy automatically when git changes
+      selfHeal: true         # undo manual kubectl changes; git always wins
+      prune: false           # DON'T delete objects whose file leaves git (protects data).
+                             # The PVC is also protected by its own annotation (Prune=false,Delete=false).

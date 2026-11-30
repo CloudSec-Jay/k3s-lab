@@ -1,0 +1,55 @@
+# =============================================================================
+# TEMPLATE: Namespace
+# -----------------------------------------------------------------------------
+# A Namespace is a "folder" inside the cluster. Every object for one app
+# (Deployment, Service, PVC, Secret...) lives in that app's namespace.
+#
+# PLACEHOLDERS (all must be replaced)
+#   __APP__   app name; becomes the namespace name   e.g. code-server
+#
+# HOW TO USE (fills the placeholder; the template is untouched)
+#   sed -e 's/__APP__/code-server/g' \
+#       templates/namespace.yaml > apps/code-server/namespace.yaml
+#
+#   Check nothing was missed (skips comments; should print nothing):
+#     grep -v '^\s*#' apps/code-server/namespace.yaml | grep '__'
+#   Validate (creates nothing):
+#     kubectl apply --dry-run=server -f apps/code-server/namespace.yaml
+#
+# NAMING RULES (Kubernetes rejects anything else)
+#   - lowercase letters, numbers, and "-" only
+#   - must start and end with a letter or number
+#   - max 63 characters
+#   A missed placeholder fails --dry-run=server, because "_" isn't allowed.
+#   (--dry-run=client does NOT check names, so it won't catch it.)
+#
+# LEARN MORE
+#   kubectl explain namespace
+#   https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+# =============================================================================
+
+# Which API group/version defines this object.
+# Core objects (Namespace, Pod, Service, Secret) use plain "v1".
+# Find it with: kubectl explain <kind>   -> look at the VERSION: line
+apiVersion: v1
+
+# The object type. Case-sensitive: "Namespace", not "namespace".
+kind: Namespace
+
+# Identity of the object: its name and labels.
+metadata:
+  # The namespace name. This is what you pass to "-n" in kubectl commands.
+  name: __APP__
+
+  # Labels are key/value tags used to find and group objects, e.g.:
+  #   kubectl get ns -l app.kubernetes.io/part-of=k3s-lab
+  # Values: max 63 chars, letters/numbers/-/_/. only, no spaces.
+  # These are the same for every app in the lab.
+  # Recommended keys: https://kubernetes.io/docs/concepts/overview/working-with-objects/common-labels/
+  labels:
+    app.kubernetes.io/name: __APP__        # what app is this?
+    app.kubernetes.io/part-of: k3s-lab     # which bigger system it belongs to
+    app.kubernetes.io/managed-by: argocd   # which tool deploys it
+
+# No "spec:" section. A Namespace has nothing to configure.
+# (Most other kinds, like Deployment and Service, DO have a spec.)

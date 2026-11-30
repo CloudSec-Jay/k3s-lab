@@ -1,0 +1,69 @@
+# =============================================================================
+# TEMPLATE: Service
+# -----------------------------------------------------------------------------
+# Pods get a NEW IP every time they restart. A Service is a stable address in
+# front of them: it forwards traffic to whichever pods match its selector.
+#
+#   Browser --> <node-ip>:__NODE_PORT__ --> Service :__PORT__ --> pod port "http"
+#                (nodePort)                  (port)               (targetPort)
+#
+# PLACEHOLDERS
+#   __APP__           app name; Service name and namespace      e.g. code-server
+#   __COMPONENT__     role of the workload                      e.g. ide
+#   __PORT__          Service port inside the cluster           e.g. 8080
+#   __SERVICE_TYPE__  how it's exposed (see below)              e.g. NodePort
+#   __NODE_PORT__     port on the machine, 30000-32767          e.g. 30880
+#
+# SERVICE TYPES
+#   ClusterIP     only reachable inside the cluster (the default)
+#   NodePort      also opens __NODE_PORT__ on every node   <- this lab, for now
+#   LoadBalancer  gets its own IP (later: Cilium LB-IPAM)
+#   NOTE: "nodePort:" below is only valid for NodePort/LoadBalancer. When you
+#   switch to ClusterIP (e.g. behind a Cilium Gateway), delete that line.
+#
+# CHECK THE SELECTOR AFTER DEPLOY (most common Service bug)
+#   kubectl get endpoints -n <app>     should list the pod IP:port
+#   Empty = the selector matches no pods. The Service still exists and the dry
+#   run still passes; the browser just hangs.
+#
+# PICKING A NODE PORT
+#   Must be 30000-32767 and unused. See what's taken:
+#     kubectl get svc -A | grep -E 'NodePort|LoadBalancer'
+#
+# LEARN MORE
+#   kubectl explain service.spec.ports
+#   https://kubernetes.io/docs/concepts/services-networking/service/
+# =============================================================================
+
+# Service is a core object: plain "v1".
+apiVersion: v1
+kind: Service
+
+metadata:
+  # Other pods can reach it by DNS name: <name>.<namespace>
+  #   e.g. http://__APP__.__APP__:__PORT__
+  name: __APP__
+  namespace: __APP__
+  labels:
+    app.kubernetes.io/name: __APP__
+    app.kubernetes.io/component: __COMPONENT__
+    app.kubernetes.io/part-of: k3s-lab
+    app.kubernetes.io/managed-by: argocd
+
+spec:
+  type: __SERVICE_TYPE__
+
+  # Which pods receive the traffic, matched BY LABEL.
+  # Must match the Deployment's template.metadata.labels (the POD labels),
+  # not the Deployment's own top-level labels.
+  selector:
+    app.kubernetes.io/name: __APP__
+
+  # A LIST: one item per port the Service exposes.
+  ports:
+    - name: http          # a name for this port (required if there's more than one)
+      protocol: TCP
+      port: __PORT__        # the Service's port inside the cluster
+      targetPort: http      # the pod port, by the NAME given in the Deployment
+                            # ("ports: - name: http"), so it follows if the number changes
+      nodePort: __NODE_PORT__   # the port on your machine (NodePort/LoadBalancer only)
