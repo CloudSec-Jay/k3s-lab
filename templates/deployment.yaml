@@ -20,6 +20,13 @@
 #   __MEM_REQUEST__  guaranteed memory                        e.g. 256Mi
 #   __MEM_LIMIT__    max memory before the container is killed e.g. 2Gi
 #   __CPU_REQUEST__  guaranteed CPU (1000m = 1 core)          e.g. 100m
+#   __RUN_AS_USER__  numeric uid the image's user has         e.g. 1000
+#                    (find it: docker/podman run --rm <image> id, or the image docs)
+#
+# SECURITY (on for every app; see the securityContext blocks below)
+#   non-root uid, no privilege escalation (sudo/setuid stop working),
+#   all Linux capabilities dropped, default seccomp filter.
+#   This matches the Pod Security "restricted" profile.
 #
 # CONVENTIONS THIS TEMPLATE ASSUMES (keep them and files "just connect")
 #   namespace  = __APP__             (from templates/namespace.yaml)
@@ -47,7 +54,8 @@
 #
 # NOT INCLUDED ON PURPOSE (add when an app needs them)
 #   - CPU limit: often left off, since CPU over-use is only throttled, never killed
-#   - securityContext, ConfigMaps, extra env vars, multiple containers
+#   - readOnlyRootFilesystem (many apps write to /tmp; add per app with an emptyDir)
+#   - ConfigMaps, extra env vars, multiple containers
 #
 # LEARN MORE
 #   docs/05-deployments.md
@@ -106,6 +114,18 @@ spec:
       # Whether it gets an API token is set on the ServiceAccount (__AUTOMOUNT_TOKEN__).
       serviceAccountName: __APP__
 
+      # POD-level security: applies to every container in the pod.
+      securityContext:
+        # Refuse to start if the container would run as root (uid 0).
+        runAsNonRoot: true
+        # A NUMBER is needed: if the image's USER is a name (like "coder"),
+        # Kubernetes can't verify it's non-root without the uid.
+        runAsUser: __RUN_AS_USER__
+        runAsGroup: __RUN_AS_USER__
+        # The container runtime's default filter of dangerous system calls.
+        seccompProfile:
+          type: RuntimeDefault
+
       # A LIST of containers (most pods have just one). Each item starts with "- ".
       containers:
         - name: __APP__
@@ -114,6 +134,18 @@ spec:
 
           # Only pull if the image isn't already on the node.
           imagePullPolicy: IfNotPresent
+
+          # CONTAINER-level security.
+          securityContext:
+            # Sets the kernel's no_new_privs flag: setuid binaries like sudo
+            # can no longer gain root. (code-server's image ships passwordless
+            # sudo; this turns it off.)
+            allowPrivilegeEscalation: false
+            # Remove every special kernel privilege (raw sockets, chown, ...).
+            # Normal apps listening on ports above 1024 need none.
+            capabilities:
+              drop:
+                - ALL
 
           # The port the app listens on INSIDE the container. A name lets the
           # Service and the probes refer to it as "http" instead of a number.

@@ -33,7 +33,7 @@ TEMPLATES=(namespace serviceaccount pvc deployment service)
 REQUIRED=(APP COMPONENT IMAGE PORT HEALTH_PATH SECRET_ENV
           VOLUME SIZE STORAGE_CLASS MOUNT_PATH
           CPU_REQUEST MEM_REQUEST MEM_LIMIT SERVICE_TYPE NODE_PORT
-          AUTOMOUNT_TOKEN)
+          AUTOMOUNT_TOKEN RUN_AS_USER)
 
 # Print an error in red to stderr and stop.
 die() { printf '\e[31mERROR:\e[0m %s\n' "$*" >&2; exit 1; }

@@ -36,6 +36,11 @@ CPU_REQUEST=100m                       # 1000m = 1 core
 MEM_REQUEST=256Mi                      # guaranteed
 MEM_LIMIT=1536Mi                          # above this the container is OOMKilled
 
+# --- security (deployment.yaml) ----------------------------------------------
+# uid of the image's "coder" user. With the hardened securityContext, sudo
+# and apt no longer work in code-server; install tools into ~/.local/bin.
+RUN_AS_USER=1000
+
 # --- services (service.yaml) -------------------------------------------------
 SERVICE_TYPE=NodePort                  # NodePort now; LoadBalancer/ClusterIP after Cilium
 NODE_PORT=30880                        # machine port

@@ -20,6 +20,7 @@ Each file in `templates/` is a commented, valid-shaped manifest with
 | `__MEM_REQUEST__` / `__MEM_LIMIT__` / `__CPU_REQUEST__` | resource budget | `256Mi` / `2Gi` / `100m` |
 | `__SERVICE_TYPE__` | how the Service is exposed | `NodePort` (later `LoadBalancer`/`ClusterIP`) |
 | `__NODE_PORT__` | port on the machine, 30000–32767 | `30880` |
+| `__RUN_AS_USER__` | numeric uid of the image's user (hardened securityContext) | `1000` |
 | `__AUTOMOUNT_TOKEN__` | mount a Kubernetes API token into the pod? (`false` for most apps) | `true` for code-server |
 
 **Adding a new placeholder** takes three edits: use it in a template, add a
