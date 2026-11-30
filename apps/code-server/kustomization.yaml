@@ -6,5 +6,7 @@ resources:
   - deployment.yaml
   - service.yaml
   - namespace.yaml
+  - serviceaccount.yaml
+  - clusterrolebinding.yaml
 
  

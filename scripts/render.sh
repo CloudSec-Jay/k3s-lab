@@ -27,12 +27,13 @@ set -euo pipefail
 export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/config}"
 
 # Which templates to render, in this order.
-TEMPLATES=(namespace pvc deployment service)
+TEMPLATES=(namespace serviceaccount pvc deployment service)
 
 # Every variable values.sh must set. Each one fills __NAME__ in the templates.
 REQUIRED=(APP COMPONENT IMAGE PORT HEALTH_PATH SECRET_ENV
           VOLUME SIZE STORAGE_CLASS MOUNT_PATH
-          CPU_REQUEST MEM_REQUEST MEM_LIMIT SERVICE_TYPE NODE_PORT)
+          CPU_REQUEST MEM_REQUEST MEM_LIMIT SERVICE_TYPE NODE_PORT
+          AUTOMOUNT_TOKEN)
 
 # Print an error in red to stderr and stop.
 die() { printf '\e[31mERROR:\e[0m %s\n' "$*" >&2; exit 1; }

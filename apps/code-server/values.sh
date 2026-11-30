@@ -39,3 +39,9 @@ MEM_LIMIT=1536Mi                          # above this the container is OOMKille
 # --- services (service.yaml) -------------------------------------------------
 SERVICE_TYPE=NodePort                  # NodePort now; LoadBalancer/ClusterIP after Cilium
 NODE_PORT=30880                        # machine port
+
+# --- identity (serviceaccount.yaml) ------------------------------------------
+# true = mount an API token so kubectl inside code-server works. Permissions
+# come ONLY from apps/code-server/clusterrolebinding.yaml (read-only "view").
+# Most apps should use false.
+AUTOMOUNT_TOKEN=true

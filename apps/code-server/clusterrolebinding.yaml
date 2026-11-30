@@ -1,0 +1,51 @@
+# =============================================================================
+# ClusterRoleBinding: code-server -> view (read-only, cluster-wide)
+# -----------------------------------------------------------------------------
+# "The ServiceAccount code-server gets the built-in ClusterRole 'view' in
+#  every namespace."
+#
+#   ServiceAccount code-server  <--  THIS BINDING  -->  ClusterRole view (built in)
+#          "who"                                          "what's allowed"
+#
+# What 'view' allows:  get/list/watch most objects, including pod logs and ConfigMaps
+# What it does NOT:    read Secrets, create/change/delete anything
+# Changes still go through git; Argo CD applies them.
+#
+# Not a template: only code-server gets cluster access.
+#
+# VERIFY (from the host):
+#   SA=system:serviceaccount:code-server:code-server
+#   kubectl auth can-i list pods -A   --as=$SA   # yes
+#   kubectl auth can-i get secrets -A --as=$SA   # no
+#   kubectl auth can-i delete pods -A --as=$SA   # no
+#
+# GOTCHA: roleRef can't be edited after creation. To bind a different role,
+# delete and recreate the binding.
+#
+# Docs: https://kubernetes.io/docs/reference/access-authn-authz/rbac/#rolebinding-and-clusterrolebinding
+# =============================================================================
+
+# RBAC has its own API group.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+
+metadata:
+  # <who>-<role>. No "namespace:" here: ClusterRoleBindings are cluster-wide.
+  name: code-server-view
+  labels:
+    app.kubernetes.io/name: code-server
+    app.kubernetes.io/component: rbac
+    app.kubernetes.io/part-of: k3s-lab
+    app.kubernetes.io/managed-by: argocd
+
+# WHAT is granted: one object (no dash).
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+
+# WHO receives it: a list (dash per subject).
+subjects:
+  - kind: ServiceAccount
+    name: code-server
+    namespace: code-server   # required for ServiceAccounts: which namespace's "code-server"

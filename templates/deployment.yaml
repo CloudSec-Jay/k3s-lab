@@ -101,6 +101,11 @@ spec:
         app.kubernetes.io/part-of: k3s-lab
 
     spec:
+      # Which identity the pod runs as (templates/serviceaccount.yaml).
+      # Without this line it would use the namespace's "default" account.
+      # Whether it gets an API token is set on the ServiceAccount (__AUTOMOUNT_TOKEN__).
+      serviceAccountName: __APP__
+
       # A LIST of containers (most pods have just one). Each item starts with "- ".
       containers:
         - name: __APP__
