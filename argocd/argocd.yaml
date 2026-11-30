@@ -1,0 +1,54 @@
+# =============================================================================
+# Argo CD Application: argocd (Argo CD manages ITSELF)
+# -----------------------------------------------------------------------------
+# A "work order" for Argo CD: watch infrastructure/argocd in git and keep its
+# own install matching it. The install itself is described there
+# (kustomization.yaml -> the official install.yaml, pinned to a version).
+#
+#   Argo CD --reads--> github.com/CloudSec-Jay/k3s-lab  (main)  infrastructure/argocd/
+#           --deploys--> itself, namespace argocd
+#
+# Apply ONCE by hand, AFTER the files are pushed:
+#   kubectl apply -f argocd/argocd.yaml
+# From then on, change git, not the cluster.
+#
+# UPGRADE Argo CD: change the version in infrastructure/argocd/kustomization.yaml,
+# commit, push. Argo CD rolls itself to the new version.
+#
+# Check it:
+#   kubectl get applications -n argocd
+#
+# Docs: https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/#manage-argo-cd-using-argo-cd
+# =============================================================================
+
+# Added to the cluster by Argo CD's install (not built into Kubernetes).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+
+metadata:
+  name: argocd               # the name shown in the Argo CD UI
+  namespace: argocd          # the work order lives WITH Argo CD
+
+spec:
+  project: default           # Argo CD's built-in project
+
+  # WHERE TO LOOK
+  source:
+    repoURL: https://github.com/CloudSec-Jay/k3s-lab.git   # public: no credentials needed
+    targetRevision: main                                    # branch to follow
+    path: infrastructure/argocd                             # has kustomization.yaml -> Kustomize is used
+
+  # WHERE TO DEPLOY
+  destination:
+    server: https://kubernetes.default.svc   # "the same cluster Argo CD runs in"
+    namespace: argocd                        # Argo CD's own namespace (NOT managed here,
+                                             # so Argo CD can never delete its own namespace)
+
+  # HOW TO BEHAVE
+  syncPolicy:
+    automated:               # deploy automatically when git changes
+      selfHeal: true         # undo manual kubectl changes; git always wins
+      prune: false           # NEVER delete objects that leave git. For Argo CD itself this
+                             # matters most: a bad commit must not delete Argo CD.
+    syncOptions:
+      - ServerSideApply=true # Argo CD's CRDs are too big for a normal (client-side) apply

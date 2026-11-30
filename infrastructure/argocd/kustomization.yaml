@@ -1,0 +1,12 @@
+# =============================================================================
+# Argo CD's own install, managed by Argo CD (see argocd/argocd.yaml)
+# -----------------------------------------------------------------------------
+# The official install manifest, pinned. To upgrade: change the version below
+# (must match a tag on github.com/argoproj/argo-cd), commit, push.
+# Your own changes go here later as patches.
+# =============================================================================
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+resources:
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.3/manifests/install.yaml
